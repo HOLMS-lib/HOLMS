@@ -18,6 +18,7 @@ Before changing a module, read the project-wide
 | [`HOLMS.LabelledK`](../HOLMS/LabelledK.lean) | [`LabelledK.md`](LabelledK.md) | labelled K assembly; shallow search in [`k_decid.ml`](../../k_decid.ml) |
 | [`HOLMS.LabelledT`](../HOLMS/LabelledT.lean) | [`LabelledT.md`](LabelledT.md) | labelled T assembly; shallow search in [`t_decid.ml`](../../t_decid.ml) |
 | [`HOLMS.LabelledB`](../HOLMS/LabelledB.lean) | [`LabelledB.md`](LabelledB.md) | labelled B assembly; HOLMS system in [`b_completeness.ml`](../../b_completeness.ml) |
+| [`HOLMS.OpenDerivations`](../HOLMS/OpenDerivations.lean) | [`OpenDerivations/README.md`](../HOLMS/OpenDerivations/README.md) | new exploratory development on open derivations; not imported by `HOLMS.lean` |
 | [`HOLMS.Calculus`](../HOLMS/Calculus.lean) | [`Calculus.md`](Calculus.md) | [`calculus.ml`](../../calculus.ml) |
 | [`HOLMS.ParametricCorrespondence`](../HOLMS/ParametricCorrespondence.lean) | [`ParametricCorrespondence.md`](ParametricCorrespondence.md) | [`parametric_correspondence.ml`](../../parametric_correspondence.ml) |
 | [`HOLMS.AdHocCorrespondence`](../HOLMS/AdHocCorrespondence.lean) | [`AdHocCorrespondence.md`](AdHocCorrespondence.md) | [`ad_hoc_correspondence.ml`](../../ad_hoc_correspondence.ml) |
