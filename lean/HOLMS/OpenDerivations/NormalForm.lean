@@ -26,7 +26,9 @@ The proof of termination rests on two facts.
   where `□b` fails.
 
 The search is given as a relation between sequents, not as an executable
-function, and the finite model property is not stated separately.
+function. `LoopCheck` treats K together with other logics, by a different search
+that gives a bound on the size of the countermodels; `FiniteFrames` states
+completeness for finite frames.
 
 This module is a Lean-specific development with no direct counterpart in HOL
 Light.

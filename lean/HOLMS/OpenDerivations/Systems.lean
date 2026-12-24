@@ -17,6 +17,9 @@ and differ from them in two respects.
   is proved here.
 * In HOL Light, validity in the *finite* frames of the class is enough. Here
   validity is required in all the frames of the class on natural numbers.
+
+`FiniteFrames` removes the second difference for K, T, K4, S4, GL, and Grz, and the
+first one for K and T.
 -/
 
 namespace HOLMS.OpenDerivations
