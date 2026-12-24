@@ -69,6 +69,11 @@ def Has (s : Sequent) : Occ → Prop
   | .left φ => φ ∈ s.left
   | .right φ => φ ∈ s.right
 
+/-- Every label of a sequent is below the canonical fresh label. -/
+-- HOL: no direct counterpart; freshness helper for the rules that introduce a label.
+theorem lt_fresh {s : Sequent} {l : Label} (h : l ∈ s.labels) : l < s.fresh :=
+  Nat.lt_succ_of_le (Finset.le_sup (f := id) h)
+
 /-- The only item that a task removes, if any. -/
 -- HOL: no direct counterpart; record of the item that a task removes.
 def consumed : KTask → Option Occ

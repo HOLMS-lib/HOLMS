@@ -34,11 +34,6 @@ def calcD : Calculus := K.union serialCalculus
 -- HOL: no direct counterpart; core availability for `calcD`.
 instance : HasCore calcD := ⟨Calculus.included_union_left _ _⟩
 
-/-- Every label of a sequent is below the canonical fresh label. -/
--- HOL: no direct counterpart; freshness helper for `extraD`.
-theorem lt_fresh {s : Sequent} {l : Label} (h : l ∈ s.labels) : l < s.fresh :=
-  Nat.lt_succ_of_le (Finset.le_sup (f := id) h)
-
 /-- The extra moves of D give each label a new successor. -/
 -- HOL: no direct counterpart; relational moves for D.
 def extraD : ExtraMoves calcD Label where

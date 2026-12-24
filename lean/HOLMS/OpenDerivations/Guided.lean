@@ -93,28 +93,34 @@ theorem edge_labels {s : Sequent} {e} (h : e ∈ s.relations) :
   constructor <;> simp only [Sequent.labels, Finset.mem_union, Finset.mem_biUnion,
     Multiset.mem_toFinset] <;> exact .inl (.inl ⟨e, h, by simp⟩)
 
-/-- The uniform notation is faithful: `pieces` describes a primitive step of K. -/
+/-- The uniform notation is faithful: `pieces` describes a reduction of K, and one
+different from box-right. -/
 -- HOL: no direct counterpart; relates `pieces` to the propositional rules of K.
-theorem decompose_step (x : Label) (φ : SignedForm) (h : Decomposable φ.2) (c : Sequent) :
-    back K (put x φ c) ((pieces φ).map fun l => putAll x l c) := by
+theorem decompose_reduction (x : Label) (φ : SignedForm) (h : Decomposable φ.2) (c : Sequent) :
+    ∃ t, KReduction t (put x φ c) ((pieces φ).map fun l => putAll x l c) ∧
+      ∀ y a, t ≠ .boxRight y a := by
   obtain ⟨r, g, d⟩ := c
-  suffices ∃ t, KReduction t (put x φ ⟨r, g, d⟩) ((pieces φ).map fun l => putAll x l ⟨r, g, d⟩) from
-    let ⟨_, ht⟩ := this; ht.toStep
   obtain ⟨_ | _, A⟩ := φ <;> cases A <;> first | exact h.elim | skip
-  · exact ⟨_, .falsumRight r g d x⟩
-  · exact ⟨_, .verumRight r g d x⟩
-  · exact ⟨_, .negRight r g d x _⟩
-  · exact ⟨_, .conjRight r g d x _ _⟩
-  · exact ⟨_, .disjRight r g d x _ _⟩
-  · exact ⟨_, .impRight r g d x _ _⟩
-  · exact ⟨_, .iffRight r g d x _ _⟩
-  · exact ⟨_, .falsumLeft r g d x⟩
-  · exact ⟨_, .verumLeft r g d x⟩
-  · exact ⟨_, .negLeft r g d x _⟩
-  · exact ⟨_, .conjLeft r g d x _ _⟩
-  · exact ⟨_, .disjLeft r g d x _ _⟩
-  · exact ⟨_, .impLeft r g d x _ _⟩
-  · exact ⟨_, .iffLeft r g d x _ _⟩
+  · exact ⟨_, .falsumRight r g d x, by simp⟩
+  · exact ⟨_, .verumRight r g d x, by simp⟩
+  · exact ⟨_, .negRight r g d x _, by simp⟩
+  · exact ⟨_, .conjRight r g d x _ _, by simp⟩
+  · exact ⟨_, .disjRight r g d x _ _, by simp⟩
+  · exact ⟨_, .impRight r g d x _ _, by simp⟩
+  · exact ⟨_, .iffRight r g d x _ _, by simp⟩
+  · exact ⟨_, .falsumLeft r g d x, by simp⟩
+  · exact ⟨_, .verumLeft r g d x, by simp⟩
+  · exact ⟨_, .negLeft r g d x _, by simp⟩
+  · exact ⟨_, .conjLeft r g d x _ _, by simp⟩
+  · exact ⟨_, .disjLeft r g d x _ _, by simp⟩
+  · exact ⟨_, .impLeft r g d x _ _, by simp⟩
+  · exact ⟨_, .iffLeft r g d x _ _, by simp⟩
+
+/-- `pieces` describes a primitive step of K. -/
+-- HOL: no direct counterpart; `decompose_reduction` as a step of K.
+theorem decompose_step (x : Label) (φ : SignedForm) (h : Decomposable φ.2) (c : Sequent) :
+    back K (put x φ c) ((pieces φ).map fun l => putAll x l c) :=
+  let ⟨_, ht, _⟩ := decompose_reduction x φ h c; ht.toStep
 
 /-! ## Errors of the candidate -/
 
