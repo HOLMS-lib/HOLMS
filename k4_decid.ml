@@ -93,23 +93,23 @@ HOLMS_RULE `!a. [K4_AX . {} |~ Box a --> Box Box a]`;;
 (* ------------------------------------------------------------------------- *)
 
 (* T_AX *)
-let tm = `!a. [{} . {} |~ Box a --> a]`;;
+let tm = `!a. [K4_AX . {} |~ Box a --> a]`;;
 let ctm = HOLMS_BUILD_COUNTERMODEL tm;;
 K4_HOLMS_CERTIFY_COUNTERMODEL ctm tm;;
 
 (* B_AX *)
-let tm = `!a. [{} . {} |~ a --> Box Diam a]`;;
+let tm = `!a. [K4_AX . {} |~ a --> Box Diam a]`;;
 let ctm = HOLMS_BUILD_COUNTERMODEL tm;;
 K4_HOLMS_CERTIFY_COUNTERMODEL ctm tm;;
 
 (* S5_AX *)
-let tm = `!a. [{} . {} |~ Diam a --> Box Diam  a]`;;
+let tm = `!a. [K4_AX . {} |~ Diam a --> Box Diam  a]`;;
 let ctm = HOLMS_BUILD_COUNTERMODEL tm;;
 K4_HOLMS_CERTIFY_COUNTERMODEL ctm tm;;
 
 (* GL_AX *)
 (* 
-let tm = `!a. [{} . {} |~ Box (Box a --> a) --> Box a]`;;
+let tm = `!a. [K4_AX . {} |~ Box (Box a --> a) --> Box a]`;;
 let ctm = HOLMS_BUILD_COUNTERMODEL tm;;
 K4_HOLMS_CERTIFY_COUNTERMODEL ctm tm;;
 *)
