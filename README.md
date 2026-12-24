@@ -152,7 +152,7 @@ let FRAME_DEF = new_definition
 ```
 ## Theory of Correspondence
 We define the **set of frames appropriate to S**, i.e. the set of all the finite frames such that if p is a theorem of S, then p holds in this frame. <br>
-{ $\langle W,R \rangle \in \mathtt{FINITE\textunderscore FRAMES}| \forall p\ (\mathcal{S}. \varnothing  \vdash p \implies \langle W,R \rangle \vDash p)$ }
+{ $`\langle W,R \rangle \in \mathtt{FINITE\_FRAMES}| \forall p\ (\mathcal{S}. \varnothing  \vdash p \implies \langle W,R \rangle \vDash p)`$ }
 ```
 let APPR_DEF = new_definition
   `APPR S = {(W:W->bool,R:W->W->bool) |
@@ -662,7 +662,7 @@ We built up a _countermodel_ $\langle W,R,V \rangle_{S,p}$ that is a _standard m
  - A: $m_{S,p} \in W_{S,p}$ that is to say $m_{S,p}$ is $(S,p)\text{-maximal-consistent}$;
  - B: $p \not \in m_{S,p}$
 
-Thanks to our theorem `NONEMPTY_MAXIMAL_CONSISTENT` $\forall p (\mathcal{S}.\varnothing  \vdash p \implies (\exists m (\m \text{ is }(S,p)\text{-maximal-consistent} \ \land \ \neg p \in M))$, we know that such an $m_{S,p}$ exists and we can prove `GEN_COUNTERMODEL_ALT`. Observe, indeed, that $m$ is $(S,p)$--maximal-consistent $\land \ \neg p \in m_{S,p} \implies p \not \in m_{S,p}$.
+Thanks to our theorem `NONEMPTY_MAXIMAL_CONSISTENT` $\forall p (\mathcal{S}.\varnothing  \not \vdash p \implies (\exists m (m \text{ is }(S,p)\text{-maximal-consistent} \ \land \ \neg p \in m))$, we know that such an $m_{S,p}$ exists and we can prove `GEN_COUNTERMODEL_ALT`. Observe, indeed, that $m$ is $(S,p)$--maximal-consistent $\land \ \neg p \in m_{S,p} \implies p \not \in m_{S,p}$.
 ```
 NONEMPTY_MAXIMAL_CONSISTENT
 |- !S p. ~ [S . {} |~ p]
