@@ -92,7 +92,8 @@ and the search that repairs smallest errors always terminates in K, however they
 are chosen. It needs no loop check, no fairness condition, and no agenda.
 
 As a consequence, every sequent has a finite open derivation in K whose open
-leaves are all countermodels, and which is a proof when it has none.
+leaves are all countermodels, and which is a proof when it has none. Section 5
+extends this to other logics, with a different candidate.
 
 ### 3. A saturated branch encodes an interval of models
 
@@ -132,6 +133,81 @@ relation of the branch is not a relation of a Grz frame (argued by hand). For GL
 the relation of the branch would do, provided that the root has no relational
 atoms (argued by hand); the proof does not use this.
 
+### 5. One relation for six logics
+
+In section 4 the relation is chosen on the limit of an infinite branch. On a
+finite leaf it can be *computed*, by one rule that serves six logics:
+
+| Frames | no condition | transitive | transitive, no infinite chain of distinct worlds |
+| --- | --- | --- | --- |
+| any | K | K4 | GL |
+| reflexive | T | S4 | Grz |
+
+The rule looks at what the labels know. Formulas on the left count as true, those
+on the right as false. Call *recorded* the edges of the leaf, closed under
+reflexivity and transitivity when the logic requires them.
+
+* A label has *received* `A` if a recorded edge leads to it from a label where
+  `□A` is true.
+* A label *sends* what a new successor would receive from it: the formulas `A`
+  with `□A` true there and, in the transitive logics, all that it has received.
+
+> `x` sees `y` if and only if `y` has received all that `x` sends. In GL and Grz, if
+> `x` and `y` send the same formulas, there must also be a recorded edge from `x`
+> to `y`.
+
+This gives a new candidate countermodel for every leaf.
+
+* **Edges are only added.** What `x` sends arrives wherever its recorded edges
+  lead, so none of them is lost. Closing a loop means adding an edge, and this is
+  so in all six logics. Nothing has to be removed for GL and Grz either: section 4
+  leaves out some edges because an infinite branch may contain infinite chains,
+  and a finite leaf does not.
+* **The candidate is a finite frame of the logic**, whether or not the leaf is
+  finished. For GL and Grz this is due to the second sentence of the rule. Two
+  labels that see each other send the same formulas; then they are linked by
+  recorded edges, which lead from older labels to newer ones.
+* **A witness need not be a recorded successor.** Let `□A` be false at `x`. Any
+  label will do where `A` is false and that has received all that `x` sends. In GL
+  it must also send `A`, and in Grz `A → □A`; the guard ensures this for a new
+  label. If `x` and such a witness send the same formulas, the edge between them
+  may be missing. In GL this cannot happen, because `A` would be true at the
+  witness, where it is false. In Grz `A` is then false at `x` too, which is its own
+  witness.
+
+The last point gives a **loop check**: a false `□A` at `x` gets a new label only if
+no label already present can be its witness. This depends only on a pair, formed
+by the set of formulas that `x` sends and by `A`. There are finitely many pairs, and
+a pair that has a witness keeps it, because labels can only learn more. So the
+search creates finitely many labels. It terminates *in whatever order the rules are
+applied*, provided that each step contributes something new.
+
+As a consequence, in all six logics every formula has a finite open derivation in
+which each open leaf gives a finite countermodel, and which is a proof when there
+are no open leaves.
+A formula that is not derivable, and that has `k` distinct boxed subformulas, has a
+countermodel with at most `1 + k·2^k` worlds; for Grz the bound is `1 + k·4^k`.
+
+Two leaves show the rule at work. They are checked in
+[`Examples.lean`](Examples.lean).
+
+* **Löb's axiom in K4.** The search stops at the leaf
+  `0R1, 0:□(□p → p) ⇒ 1:p, 1:□p`. The recorded edge alone does not give a
+  countermodel: `1` has no successors, so `□p` would be true there. But `1` has
+  received `□p → p`, which is all that it sends. So `1` sees itself, and `□p` is
+  false there.
+* **The formula `¬□¬□p` in S4 and in Grz.** In S4 the search stops at the leaf
+  `0R0, 0R1, 1R1, 0:□¬□p ⇒ 1:p, 1:□p`. Both labels send `¬□p`, and both have
+  received it, so they see each other: the candidate is a cluster of two worlds. In
+  Grz the candidate of the same leaf is the chain `0 < 1`, because no recorded edge
+  leads from `1` to `0`. Both candidates are countermodels.
+
+In K4 and S4 the recorded edges are not enough in general, however large the leaf. The
+search creates labels in increasing order, so the recorded edges of a leaf of K4 form
+a finite frame of GL, and those of a leaf of S4 a finite frame of Grz. Löb's axiom
+holds in the former, and the axiom of Grz, `□(□(p → □p) → p) → p`, in the latter. To
+refute them in K4 and in S4, some edge must be added.
+
 ## What is proved
 
 | Result | Theorem | File |
@@ -145,12 +221,21 @@ atoms (argued by hand); the proof does not use this.
 | If the candidate fails, a smallest error gives a productive step | `exists_repair`, `Repair.adds_something` | [`Guided`](Guided.lean) |
 | The guided search terminates in K | `repair_wellFounded` | [`NormalForm`](NormalForm.lean) |
 | Normal form for K | `normal_form`, `normal_form_tree` | [`NormalForm`](NormalForm.lean) |
+| The relation of section 5 lies in the interval, if whatever has been received is true and false boxes have witnesses | `Signed.Local.informed` | [`Information`](Information.lean) |
+| The candidate of section 5 is a finite frame of the logic, for every leaf | `Mode.candidate_mem` | [`FiniteFrames`](FiniteFrames.lean) |
+| The recorded edges alone refute no formula derivable in GL, for leaves of K4, or in Grz, for leaves of S4 | `K4_recorded`, `S4_recorded` | [`FiniteFrames`](FiniteFrames.lean) |
+| A finished leaf is refuted by its candidate of section 5 | `Mode.Finished.selfRefuting` | [`Finished`](Finished.lean) |
+| If the candidate of section 5 fails, the search with a loop check has something new to do | `Mode.exists_useful` | [`LoopCheck`](LoopCheck.lean) |
+| The search with a loop check terminates, in any order | `Mode.useful_wellFounded` | [`LoopCheck`](LoopCheck.lean) |
+| Normal form for K, T, K4, S4, GL, and Grz, with a bound on the countermodels | `Mode.IsCalculus.normal_form_tree`, `Mode.bound_eq`, `Mode.bound_le` | [`FiniteFrames`](FiniteFrames.lean), [`LoopCheck`](LoopCheck.lean) |
 | The interval of models | `Signed.Local.interval` | [`Interval`](Interval.lean) |
 | The interval contains a GL frame, or a Grz frame | `exists_GL`, `exists_Grz` | [`GL`](GL.lean), [`Grz`](Grz.lean) |
 | Limits of fair branches satisfy the Hintikka clauses, for all the calculi | `FairBranch.hintikka` | [`Branch`](Branch.lean) |
 | Completeness for labelled sequents: K, T, B, D | `K_iff`, `T_complete`, `B_complete`, `D_iff` | [`Completeness`](Completeness.lean), [`Serial`](Serial.lean) |
 | Soundness and completeness for any set of Horn frame conditions | `KH_iff` | [`Horn`](Horn.lean) |
 | Soundness and completeness for formulas, for K, T, D, K4, KB, B, S4, S5, GL, and Grz | `K_formula`, …, `Grz_formula` | [`Systems`](Systems.lean) |
+| Soundness and completeness for *finite* frames, for K, T, K4, S4, GL, and Grz | `Mode.IsCalculus.derivable_iff`, `K_finite`, …, `Grz_finite` | [`FiniteFrames`](FiniteFrames.lean) |
+| The labelled and the axiomatic calculus prove the same formulas, for K and T | `K_axiomatic`, `T_axiomatic` | [`FiniteFrames`](FiniteFrames.lean) |
 
 `exists_KHintikka` in [`Completeness`](Completeness.lean) is the saturation lemma
 that `LabelledKCompleteness.lean` leaves as remaining work, in the form stated
@@ -158,14 +243,17 @@ there.
 
 ### Limits of these results
 
-* For GL and Grz, completeness is proved for sequents without relational atoms,
-  hence for formulas.
-* Completeness asks for validity in all the frames of the class whose worlds are
-  natural numbers. The HOL Light theorems are stronger here: they only ask for
-  validity in the *finite* frames of the class.
-* The calculi are labelled. No link with the axiomatic calculi is proved.
-* The guided search is a relation between sequents, not an executable function.
-  Its termination is proved for K only.
+* Completeness for finite frames, as in HOL Light, is proved for K, T, K4, S4, GL,
+  and Grz. For D, KB, B, S5, and the other systems, completeness still asks for
+  validity in all the frames of the class whose worlds are natural numbers.
+* For GL and Grz the relational atoms of the sequent must lead to larger labels
+  (`Mode.Ordered`). Formulas have none, so nothing is lost for them. For GL some
+  restriction is necessary: `0R0 ⇒` is valid but not derivable (last example in
+  [`Examples.lean`](Examples.lean)).
+* The link with the axiomatic calculi is proved for K and T only. For the other
+  logics the completeness of the axiomatic calculi is not available in Lean yet.
+* Both searches, the guided one for K and the one with a loop check, are relations
+  between sequents, not executable functions.
 
 ## How to add a logic
 
@@ -177,9 +265,12 @@ there.
    (`ExtraMoves`), or as a guard.
 3. If the relation of the branch is not in the frame class, choose another one in
    the interval (`Local.interval`, `Hintikka.shrink`).
+4. For finite countermodels, adapt the rule of section 5: what a label sends
+   (`Signed.sent`) and when it sees another (`Signed.Informed`). For a different
+   calculus of one of the six logics it is enough to prove `Mode.IsCalculus`.
 
-For frame conditions given by Horn clauses, all three steps are already done, by
-`two_readings_KGH` and `KH_iff`. This covers more systems than those listed in
+For frame conditions given by Horn clauses, the first three steps are already done,
+by `two_readings_KGH` and `KH_iff`. This covers more systems than those listed in
 [`Systems`](Systems.lean), for example K45 and KB5. [`Serial`](Serial.lean) shows
 the steps for a condition that is not a Horn clause.
 
@@ -196,6 +287,12 @@ the steps for a condition that is not a Horn clause.
   [`LabelledKSearch.lean`](../LabelledKSearch.lean). An enumeration that visits
   each task infinitely often (`exists_fair`) decides their order, so the agenda of
   [`LabelledKAgenda.lean`](../LabelledKAgenda.lean) is not used.
+* Formulas disappear from a sequent when they are decomposed. `Supported` says that
+  the formulas now present still guarantee a given one. This is what "true" and
+  "false" mean in section 5.
+* The rule of section 5 asks that `y` has *received* certain formulas, not that they
+  are true there. For this reason recorded edges are never lost, and the candidate is
+  a frame of the logic even when the leaf is not finished.
 
 Nothing here translates HOL Light code. The nearest relatives are the following;
 the `-- HOL:` notes in the source files mention a few more.
@@ -207,25 +304,58 @@ the `-- HOL:` notes in the source files mention a few more.
 | `HOLDS_BOX_EQ` ([`gl_decid.ml`](../../../gl_decid.ml)) | `GLFrame.witnesses` |
 | `HOLDS_NNFC_UNFOLD` ([`gen_decid.ml`](../../../gen_decid.ml)) | `agrees_iff_pieces` |
 | `GEN_TRUTH_LEMMA` ([`gen_completeness.ml`](../../../gen_completeness.ml)) | `Signed.Hintikka.truth` |
+| `K4_STANDARD_REL` ([`k4_completeness.ml`](../../../k4_completeness.ml)), `S4_STANDARD_REL` ([`s4_completeness.ml`](../../../s4_completeness.ml)), `GL_STANDARD_REL` ([`gl_completeness.ml`](../../../gl_completeness.ml)), `S4GRZ_STANDARD_REL` ([`grz_boolos.ml`](../../../grz_boolos.ml)), which compare the true boxes of maximal consistent lists | `Signed.Informed` |
 
 ## Open questions
 
-1. **Finite normal forms beyond K.** For transitive logics the analogous search
-   can run forever unless something stops it. In S4 a loop check does, and closing
-   a loop means *adding* edges within the interval; for GL and Grz one *removes*
-   edges. Is there a common formulation, in which the candidate of a leaf is
-   computed from the interval rather than from its edges?
+1. **Finite normal forms for the other logics.** Section 5 covers K, T, K4, S4, GL,
+   and Grz. Its loop check relies on one fact: a witness can only learn more, and
+   this does no harm. With a symmetric or Euclidean condition information also flows
+   backwards. Then labels have to be compared in both directions, as in the standard
+   relations of KB, B, K45, KB5, and S5 in HOL Light, and a witness that learns
+   something new may be lost.
+
+   For these logics the recorded edges, closed under the frame conditions, should be
+   enough, and the search should terminate for other reasons (argued by hand, and
+   tested on random formulas). For KB and B the modal depth bounds the labels. For
+   K45, KB5, and S5 each cluster needs at most one new label for each box, so a
+   formula with `k` boxed subformulas has a countermodel with at most `1 + k` worlds.
+   For D the rule of section 5 still works, with one more kind of pair to be served:
+   a label without successors needs one, unless some label has received all that it
+   sends. Is there a formulation that includes all these logics?
 2. **Which frame classes are reachable?** Give a condition on a class of frames
    under which the interval of every structure respecting the rules contains a
    relation of the class.
-3. **An executable search.** Turn `Repair` into a function on sequents represented
-   by lists, returning either a proof tree or a finite countermodel.
+3. **An executable search.** Turn the search of section 5 into a function on
+   sequents represented by lists, returning either a proof tree or a finite
+   countermodel. Any strategy will do, because the steps terminate in whatever order.
 4. **Back to HOL Light** (idea). The HOL Light procedures work on goals of the form
    `holds (W,R) V p w`. If each tactic also recorded the inverse of its rule, a
    partial run would produce a theorem `S ⟺ L₁ ∧ … ∧ Lₙ`. A countermodel found at a
    leaf would then be transported to the goal by that theorem.
-5. **Links with the rest of HOLMS.** Relate these calculi to the axiomatic ones, and
-   obtain completeness for finite frames from the normal form.
+
+   A smaller step is to add the loop check of section 5 to the procedures for K4 and
+   S4. It decides when to stop and which edges to add; the countermodel is then
+   certified as it is now, so nothing new has to be proved. At present the search
+   stops when it reaches a fixed number of worlds (`GEN_HOLMS_TAC`), and adds no
+   edges. For the formulas below, the leaf where it stops is not a countermodel, and
+   the certification rejects it. A small countermodel is accepted at once.
+
+   | Formula | Logic | Limit on the worlds | Countermodel accepted |
+   | --- | --- | --- | --- |
+   | Löb's axiom | K4 | 32 | the two worlds of section 5 |
+   | the axiom of Grz | S4 | 128 | a cluster of two worlds |
+   | `□◇p → ¬□◇q` | S4 | 4096 | a single world |
+
+   For the first two formulas no limit is large enough, by the last remark of
+   section 5. For the third one the search keeps creating worlds for the same false
+   box, and never gets to the other one. (For the two formulas of S4 the experiment
+   used a limit of 7 worlds.) In a prototype of the search with the loop check, two
+   or three worlds are enough for each of these formulas.
+5. **Links with the rest of HOLMS.** Relate the labelled calculi to the axiomatic
+   ones beyond K and T. For K4, S4, GL, and Grz only the completeness of the
+   axiomatic calculi is missing in Lean. For the other logics completeness for
+   finite frames is missing too (question 1).
 6. **A topological reading** (idea). Rules are covers, open derivations are finite
    covers, infinite branches are points, and completeness says that there are
    enough points. `Cover` and `Pos` in [`Cover`](Cover.lean) are the first step.
@@ -250,7 +380,11 @@ A module depends only on modules that precede it in the table.
 | [`Guarded`](Guarded.lean) | calculi with a guarded box-right rule |
 | [`GL`](GL.lean), [`Grz`](Grz.lean) | the two provability logics |
 | [`Systems`](Systems.lean) | ten modal systems, for formulas |
-| [`Examples`](Examples.lean) | the smallest example, and checks that the theorems are not vacuous |
+| [`Information`](Information.lean) | what worlds receive and send, the relation of section 5 |
+| [`Finished`](Finished.lean) | the candidate of a leaf for six logics, finished leaves |
+| [`LoopCheck`](LoopCheck.lean) | the search with a loop check: termination, normal form, bounds |
+| [`FiniteFrames`](FiniteFrames.lean) | completeness for finite frames, limits of the recorded edges, link with the axiomatic calculi for K and T |
+| [`Examples`](Examples.lean) | the smallest example, the leaves of section 5, and checks that the theorems are not vacuous |
 
 ## Relation to the literature
 
@@ -264,7 +398,10 @@ for related work was not exhaustive. In it we did not find:
 * the separation between a search that is the same for all logics and the later
   choice of a relation in an interval (section 3). In the works of Negri and of
   Dyckhoff and Negri cited below, the conditions that ensure a good countermodel
-  are part of the search.
+  are part of the search;
+* a single rule for the relation of finite countermodels that includes GL and Grz
+  (section 5). For K, T, K4, and S4 the paper by Garg, Genovese, and Negri cited
+  below has a similar construction.
 
 ### Read in the relevant parts
 
@@ -281,6 +418,14 @@ for related work was not exhaustive. In it we did not find:
   Universalis 8 (2014), available from the same page. The rule for GL (R□-L), with a
   decision procedure (Theorem 5.5); finite countermodels for intuitionistic logic
   obtained by adding edges (section 3.1).
+* D. Garg, V. Genovese, S. Negri, [*Countermodels from sequent calculi in
+  multi-modal logics*](https://people.mpi-sws.org/~dg/papers/lics12-tr.pdf), LICS
+  2012 (technical report). The closest relative of section 5. A false box at a label
+  is not decomposed if some label that precedes it in the search has all its
+  formulas; the countermodel is obtained by adding edges according to the same
+  comparison. The method covers K, T, K4, S4, and their combinations with D, with
+  several modalities, on a classical or an intuitionistic basis. GL and Grz are not
+  treated, and symmetry is a declared limit of the method (section 4 there).
 * R. Dyckhoff and S. Negri, [*A cut-free sequent system for Grzegorczyk logic,
   with an application to the Gödel–McKinsey–Tarski
   embedding*](https://doi.org/10.1093/logcom/ext036), Journal of Logic and
@@ -308,6 +453,18 @@ for related work was not exhaustive. In it we did not find:
 
 ### Known only from abstracts or excerpts
 
+* A. Heuerding, M. Seyfried, H. Zimmermann, [*Efficient loop-check for backward
+  proof search in some non-classical propositional
+  logics*](https://link.springer.com/chapter/10.1007/3-540-61208-4_14), TABLEAUX
+  1996. Loop checks for T, S4, and other logics.
+* O. Gasquet, A. Herzig, M. Sahade, *Terminating modal tableaux with simple
+  completeness proof*, Advances in Modal Logic 2006, cited by Garg, Genovese, and
+  Negri. Decision procedures that include symmetric and Euclidean conditions,
+  probably relevant to question 1.
+* G. Fellin and S. Negri, [*A terminating intuitionistic
+  calculus*](https://www.cambridge.org/core/journals/journal-of-symbolic-logic/article/terminating-intuitionistic-calculus/5EFDD1E7D81E7C5AA9D9E824933FECCC),
+  Journal of Symbolic Logic 90 (2025). Finite countermodels for intuitionistic logic,
+  based on frames for Grz.
 * S. Valentini, [*Every countably presented formal topology is spatial,
   classically*](https://www.cambridge.org/core/journals/journal-of-symbolic-logic/issue/55C77C18B9FD9EBFD7192F091A18E711),
   probably the topological form of `generic_branch`.
