@@ -180,6 +180,18 @@ let RES_THEN : thm_tactical = fun ttac imp ->
           with Failure _ -> failwith "RES_THEN: Not implicative." in
   ASSUM_LIST (fun asl -> EVERY (mapfilter (ttac o m) asl));;
 
+(* REPEAT_UNTIL_STUCK : tactic -> tactic *)
+(* Like REPEAT, but stops at the first goal on which the tactic fails: the
+   goals that follow are left as they are. *)
+let REPEAT_UNTIL_STUCK (tac : tactic) : tactic = fun gl ->
+  let stuck = ref false in
+  let rec loop gl =
+    if !stuck then ALL_TAC gl else
+    match (try Some(tac gl) with Failure _ -> None) with
+      Some gst -> (K gst THEN loop) gl
+    | None -> (stuck := true; ALL_TAC gl) in
+  loop gl;;
+
 (* ------------------------------------------------------------------------- *)
 (* Saturation machinery.                                                     *)
 (* ------------------------------------------------------------------------- *)
@@ -426,9 +438,11 @@ let HOLMS_STEP_TAC (MATCH_BOX_RIGHT_TAC,SATURATE_TAC) : int -> tactic =
              [right_tac;
               SORT_BOX_TAC THEN box_right_tac n];;
 
+(* The first goal on which the search is stuck describes a countermodel, so
+   there is no need to explore the others. *)
 let INNER_HOLMS_TAC (MATCH_BOX_RIGHT_TAC,SATURATE_TAC) : int -> tactic =
   let STEP_TAC = HOLMS_STEP_TAC (MATCH_BOX_RIGHT_TAC,SATURATE_TAC) in
-  fun  (n : int) -> REPEAT (STEP_TAC n);;
+  fun  (n : int) -> REPEAT_UNTIL_STUCK (STEP_TAC n);;
 
 (* ------------------------------------------------------------------------- *)
 (* Top-level invocation.                                                     *)

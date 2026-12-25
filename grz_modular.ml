@@ -1227,9 +1227,9 @@ let ITF_TO_RATF_TAC : tactic =
 (* Call GRZ_PROOF_SEARCH_TAC and translate countermodel in case of failure *)
 let GRZ_TAC : tactic =
   GRZ_PROOF_SEARCH_TAC THEN
-  TRY HOLMS_COLLECT_COUNTERMODEL THEN
-  ITF_TO_RATF_TAC THEN
-  FAIL_TAC "GRZ_TAC: Proof not found";;
+  (TRY HOLMS_COLLECT_COUNTERMODEL THEN
+   ITF_TO_RATF_TAC THEN
+   FAIL_TAC "GRZ_TAC: Proof not found");;
 
 holms_register_tactic `GRZ_AX` GRZ_TAC;;
 

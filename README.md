@@ -710,7 +710,7 @@ GL_COMPLETENESS_THM_GEN
 ## Automated theorem proving and countermodel construction
 
 Our tactic `HOLMS_TAC` and its associated rule `HOLMS_RULE` can automatically prove theorems in the modal logics above by performing a root-first proof search in the associated labelled sequent calculus.
-When the tactic halts witout reaching a proof, the proof state holds a countermodel.  The procedure `HOLMS_BUILD_COUNTERMODEL` outputs the generated countermodel and `*_CERTIFY_TAC` verifies that the candidate countermodel falsifies the input formula in the logic `*`.
+When the tactic halts without reaching a proof, the proof state holds a countermodel: the search stops at the first one.  The procedure `HOLMS_BUILD_COUNTERMODEL` outputs the generated countermodel and `*_CERTIFY_TAC` verifies that the candidate countermodel falsifies the input formula in the logic `*`.
 
 Here we report two basic examples.
 More examples of proofs and countermodels can be found in the file `tests.ml`.
