@@ -116,9 +116,30 @@ let ctm = HOLMS_BUILD_COUNTERMODEL tm;;
 S4_HOLMS_CERTIFY_COUNTERMODEL ctm tm;;
 
 (* GL_AX *)
-(* let tm = `!a. [S4_AX . {} |~ Box (Box a --> a) --> Box a]`;;
+let tm = `!a. [S4_AX . {} |~ Box (Box a --> a) --> Box a]`;;
 let ctm = HOLMS_BUILD_COUNTERMODEL tm;;
-S4_HOLMS_CERTIFY_COUNTERMODEL ctm tm;; *)
+S4_HOLMS_CERTIFY_COUNTERMODEL ctm tm;;
+
+(* GRZ_AX *)
+let tm = `!a. [S4_AX . {} |~ Box (Box (a --> Box a) --> a) --> a]`;;
+let ctm = HOLMS_BUILD_COUNTERMODEL tm;;
+S4_HOLMS_CERTIFY_COUNTERMODEL ctm tm;;
+
+(* ------------------------------------------------------------------------- *)
+(* Other examples that need the loop check.                                  *)
+(* ------------------------------------------------------------------------- *)
+
+HOLMS_RULE `!a. [S4_AX . {} |~ Box Diam a --> Box Box Diam a]`;;
+HOLMS_RULE `!a. [S4_AX . {} |~ Box Diam Box Diam a <-> Box Diam a]`;;
+
+(* McKinsey axiom. *)
+let tm = `!a. [S4_AX . {} |~ Box Diam a --> Diam Box a]`;;
+let ctm = HOLMS_BUILD_COUNTERMODEL tm;;
+S4_HOLMS_CERTIFY_COUNTERMODEL ctm tm;;
+
+let tm = `!a b. [S4_AX . {} |~ Box Diam a --> Not Box Diam b]`;;
+let ctm = HOLMS_BUILD_COUNTERMODEL tm;;
+S4_HOLMS_CERTIFY_COUNTERMODEL ctm tm;;
 
 (* ------------------------------------------------------------------------- *)
 (* Further examples.                                                         *)

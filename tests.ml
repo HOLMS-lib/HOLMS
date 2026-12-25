@@ -64,7 +64,7 @@ time HOLMS_RULE `[K4_AX . {} |~ Dotbox (Dotbox a) <-> Dotbox a]`;;
 time HOLMS_BUILD_COUNTERMODEL `[K4_AX . {} |~ Box a --> a]`;;
 
 (* Löb schema. *)
-(* HOLMS_BUILD_COUNTERMODEL `[K4_AX . {} |~ Box (Box a --> a) --> Box a]`;; *)
+time HOLMS_BUILD_COUNTERMODEL `[K4_AX . {} |~ Box (Box a --> a) --> Box a]`;;
 
 (* ------------------------------------------------------------------------- *)
 (* Tests and examples for the modal logic GL.                                *)
