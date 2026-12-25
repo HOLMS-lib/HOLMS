@@ -727,9 +727,9 @@ val it : thm = |- [GL_AX . {} |~ Not Box False --> Not Box Diam True]
 
 #### Example of countermodel generation
 
-Generation of a countermodel to the Löb schema in the modal logic K:
+Generation of a countermodel to the B schema in the modal logic T:
 ```
-# let tm = `!a. [T_AX . {} |~ a --> Box Diam a[T_AX . {} |~ a --> Box Diam a]`;;
+# let tm = `!a. [T_AX . {} |~ a --> Box Diam a]`;;
 # let ctm = HOLMS_BUILD_COUNTERMODEL tm;;
 1 worlds
 2 worlds

@@ -157,15 +157,14 @@ time HOLMS_RULE
                         Dotbox (p <-> Diam q)]`;;
 
 (* ------------------------------------------------------------------------- *)
-(* Valid in GL but not in K.                                                 *)
+(* Valid in K4, hence in GL, but not in K.                                   *)
 (* ------------------------------------------------------------------------- *)
 
 time HOLMS_RULE
   `!a. [GL_AX . {} |~ Box Diam Box Diam a <-> Box Diam a]`;;
 
-(* Countermodel is not tree-like. *)
-(* time HOLMS_BUILD_COUNTERMODEL
-  `!a. [K4_AX . {} |~ Box Diam Box Diam a <-> Box Diam a]`;; *)
+time HOLMS_RULE
+  `!a. [K4_AX . {} |~ Box Diam Box Diam a <-> Box Diam a]`;;
 
 (* ------------------------------------------------------------------------- *)
 (* Example of countermodel.                                                  *)
@@ -309,7 +308,7 @@ time HOLMS_RULE
 (* ------------------------------------------------------------------------- *)
 
 (* Countermodel is not tree-like. *)
-(* time HOLMS_BUILD_COUNTERMODEL
+time HOLMS_BUILD_COUNTERMODEL
   `[K4_AX . {}
     |~ Dotbox (p <-> (q && (Box (p --> q) --> Box Not p))) <->
-       Dotbox (p <-> (q && Box Not q))]`;; *)
+       Dotbox (p <-> (q && Box Not q))]`;;
