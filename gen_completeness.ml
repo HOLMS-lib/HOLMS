@@ -9,6 +9,9 @@
 (* ========================================================================= *)
 
 needs "HOLMS/consistent.ml";;
+needs "HOLMS/proofflow.ml";;
+needs "HOLMS/parametric_correspondence.ml";;
+needs "HOLMS/ad_hoc_correspondence.ml";;
 
 (* ------------------------------------------------------------------------- *)
 (* Standard Frame.                                                           *)

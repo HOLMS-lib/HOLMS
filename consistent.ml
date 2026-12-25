@@ -9,6 +9,7 @@
 (* ========================================================================= *)
 
 needs "HOLMS/conjlist.ml";;
+needs "HOLMS/setconsistent.ml";;
 
 let CONSISTENT = new_definition
   `!S X. CONSISTENT S X <=> ~[S . set_of_list X |~ False]`;;
