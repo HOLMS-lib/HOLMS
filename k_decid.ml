@@ -115,6 +115,11 @@ let tm = `!a. [{} . {} |~ Not Box (a --> a)]`;;
 let ctm = HOLMS_BUILD_COUNTERMODEL tm;;
 K_HOLMS_CERTIFY_COUNTERMODEL ctm tm;;
 
+(* With Dotbox. *)
+let tm = `!a. [{} . {} |~ a --> Dotbox a]`;;
+let ctm = HOLMS_BUILD_COUNTERMODEL tm;;
+K_HOLMS_CERTIFY_COUNTERMODEL ctm tm;;
+
 needs "Library/iter.ml";;
 
 let tm = `!a. [{} . {} |~ a --> ITER 8 (Box) a]`;;

@@ -633,7 +633,8 @@ let mk_not_valid_ptm : term -> term -> term =
     mk_neg(list_mk_forall(frees ptm, ptm));;
 
 let CERTIFY_COUNTERMODEL_TAC (eth : thm) : tactic =
-  REWRITE_TAC[valid; diam_DEF; NOT_FORALL_THM; NOT_IMP; EXISTS_PAIR_THM] THEN
+  REWRITE_TAC[valid; diam_DEF; dotbox_DEF;
+              NOT_FORALL_THM; NOT_IMP; EXISTS_PAIR_THM] THEN
   REPEAT EXISTS_ATOM_TAC THEN
   DESTRUCT_TAC "@W R V. W (acc_rules acc_induct acc_cases) V" eth THEN
   EXISTS_TAC `W:num->bool` THEN
