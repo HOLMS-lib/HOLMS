@@ -757,6 +757,29 @@ val ctm : term =
 val it : thm = |- ~(forall a. RF |= a --> Box Diam a)
 ```
 
+#### Loop check for K4 and S4
+
+In K4 and S4 a true box is passed on from world to world, and each new world may require another one, without end. For this reason the proof search for these logics uses a _loop check_, implemented in `gen_decid.ml`. Before creating a world for a false `Box p`, it looks for a world where `p` is false and that has already received all the formulas that the new world would receive. If there is one, no world is created, and the countermodel gets an edge towards that world. In this way the search terminates, both for theorems and for non-theorems.
+
+For instance, the Löb schema is not a theorem of K4. The search stops with two worlds, and the loop check adds the edge `R y y`:
+```
+# let tm = `!a. [K4_AX . {} |~ Box (Box a --> a) --> Box a]`;;
+# let ctm = HOLMS_BUILD_COUNTERMODEL tm;;
+1 worlds
+2 worlds
+val ctm : term =
+  `R w y /\
+   y IN W /\
+   holds (W,R) V (Box (Box a --> a)) w /\
+   w IN W /\
+   W,R IN TF /\
+   ~holds (W,R) V a y /\
+   ~holds (W,R) V (Box a) y /\
+   R y y`
+# K4_HOLMS_CERTIFY_COUNTERMODEL ctm tm;;
+val it : thm = |- ~(forall a. TF |= Box (Box a --> a) --> Box a)
+```
+
 ### Translation Technique for Grz
 Instead then shallow embedding the labelled sequent calculus for Grz (G3Grz) and performing a root-first proof search in this calculus, we experiment with a different technique.
 

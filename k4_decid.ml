@@ -47,7 +47,7 @@ let IN_TF_RULES =
   CONJUNCTS th;;
 
 let K4_TAC : tactic =
-  GEN_HOLMS_TAC MATCH_BOX_RIGHT_TAC K4_COMPLETENESS_NUM IN_TF_RULES;;
+  GEN_HOLMS_TAC MATCH_BOX_RIGHT_LOOP_TAC K4_COMPLETENESS_NUM IN_TF_RULES;;
 
 holms_register_tactic `K4_AX` K4_TAC;;
 
@@ -108,11 +108,16 @@ let ctm = HOLMS_BUILD_COUNTERMODEL tm;;
 K4_HOLMS_CERTIFY_COUNTERMODEL ctm tm;;
 
 (* GL_AX *)
-(* 
 let tm = `!a. [K4_AX . {} |~ Box (Box a --> a) --> Box a]`;;
 let ctm = HOLMS_BUILD_COUNTERMODEL tm;;
 K4_HOLMS_CERTIFY_COUNTERMODEL ctm tm;;
-*)
+
+(* ------------------------------------------------------------------------- *)
+(* Theorems that need the loop check.                                        *)
+(* ------------------------------------------------------------------------- *)
+
+HOLMS_RULE `!a. [K4_AX . {} |~ Box Diam a --> Box Box Diam a]`;;
+HOLMS_RULE `!a. [K4_AX . {} |~ Box Diam Box Diam a <-> Box Diam a]`;;
 
 (* ------------------------------------------------------------------------- *)
 (* Simple examples.                                                          *)
