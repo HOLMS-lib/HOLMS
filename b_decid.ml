@@ -110,6 +110,16 @@ let ctm = HOLMS_BUILD_COUNTERMODEL tm;;
 B_HOLMS_CERTIFY_COUNTERMODEL ctm tm;;
 
 (* ------------------------------------------------------------------------- *)
+(* Examples that need the loop check.                                        *)
+(* ------------------------------------------------------------------------- *)
+
+HOLMS_RULE `!a. [B_AX . {} |~ Diam (Diam Box Box Diam a --> a)]`;;
+
+let tm = `!a. [B_AX . {} |~ Not Box Box Diam a]`;;
+let ctm = HOLMS_BUILD_COUNTERMODEL tm;;
+B_HOLMS_CERTIFY_COUNTERMODEL ctm tm;;
+
+(* ------------------------------------------------------------------------- *)
 (* Further examples.                                                         *)
 (* ------------------------------------------------------------------------- *)
 
