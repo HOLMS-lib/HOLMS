@@ -747,9 +747,11 @@ val ctm : term =
 val it : thm = |- ~(forall a. RF |= a --> Box Diam a)
 ```
 
-#### Loop check for K4 and S4
+#### Loop check for K4, S4, B and S5
 
 In K4 and S4 a true box is passed on from world to world, and each new world may require another one, without end. For this reason the proof search for these logics uses a _loop check_, implemented in `gen_decid.ml`. Before creating a world for a false `Box p`, it looks for a world where `p` is false and that has already received all the formulas that the new world would receive. If there is one, no world is created, and the countermodel gets an edge towards that world. In this way the search terminates, both for theorems and for non-theorems.
+
+In B and S5 too a new world may require another one, without end. Here a simpler check is enough: no world is created if `p` is already false in a world seen by the current one. No edge is added.
 
 For instance, the Löb schema is not a theorem of K4. The search stops with two worlds, and the loop check adds the edge `R y y`:
 ```
