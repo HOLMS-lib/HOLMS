@@ -168,3 +168,20 @@ let tm = `!a. [S5_AX . {} |~ a --> ITER 3 (Box) a]`;;
 let tm = run_conv (TOP_SWEEP_CONV num_CONV THENC REWRITE_CONV[ITER]) tm;;
 let ctm = HOLMS_BUILD_COUNTERMODEL tm;;
 time (S5_HOLMS_CERTIFY_COUNTERMODEL ctm) tm;;   (* CPU time (user): 0.841517 *)
+
+(* ------------------------------------------------------------------------- *)
+(* Examples with many cases: the same formula reaches each world in several  *)
+(* ways.                                                                     *)
+(* ------------------------------------------------------------------------- *)
+
+HOLMS_RULE `!a b. [S5_AX . {} |~ Box Box Box (a || b) --> Box Box Box (b || a)]`;;
+
+HOLMS_RULE `!a b c. [S5_AX . {}
+                     |~ Box Box (a --> b) && Box Box (b --> c)
+                        --> Box Box (a --> c)]`;;
+
+let tm = `!a b. [S5_AX . {}
+                 |~ Box (a || b) && Box Box (a || b) && Box Box Box (a || b)
+                    --> Box Box Box a]`;;
+let ctm = HOLMS_BUILD_COUNTERMODEL tm;;
+S5_HOLMS_CERTIFY_COUNTERMODEL ctm tm;;
