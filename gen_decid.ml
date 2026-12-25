@@ -280,6 +280,118 @@ let SORT_BOX_CONV : conv =
 let SORT_BOX_TAC : tactic = CONV_TAC SORT_BOX_CONV;;
 
 (* ------------------------------------------------------------------------- *)
+(* Loop check for the transitive logics K4 and S4.                           *)
+(*                                                                           *)
+(* In these logics a true box is passed on from world to world, and each     *)
+(* new world may require another one, without end.  But a new world is not   *)
+(* always necessary.  At a given stage of the search, say that:              *)
+(* - a world receives `p` if it is seen by a world where `Box p` is true;    *)
+(* - a world sends what a new successor would receive, namely `p` for each   *)
+(*   `Box p` that is true there, and all that it has received.               *)
+(* Let `Box p` be false at `x`.  A world `y` can be its witness if `p` is    *)
+(* false at `y` and `y` has received all that `x` sends.  In this case no    *)
+(* new world is created: the countermodel gets an edge from `x` to `y`,      *)
+(* which makes `Box p` false and leaves true the boxes that are true at `x`. *)
+(*                                                                           *)
+(* Hence the search creates at most one world for each pair made of `p` and  *)
+(* of what `x` sends.  There are finitely many pairs, so it terminates.      *)
+(* ------------------------------------------------------------------------- *)
+
+let dest_edge = function
+    Comb(Comb(Var("R",_),x),y) -> x,y
+  | _ -> failwith "dest_edge";;
+
+let is_holds_box : term -> bool = can (dest_box o dest_holds);;
+
+(* loop_witness gl `holds (W,R) V (Box p) x`: takes a false box of the goal gl
+   and returns the pair x,y where y is a witness among the worlds of gl.
+   Fails if there is no such witness. *)
+let loop_witness : goal -> term -> term * term =
+  let atom_tm = `Atom` in
+  (* The search unfolds `holds (W,R) V (Atom s) x` to `V s x`. *)
+  let dest_mark = function
+      Comb(Comb(Var("V",_),s),x) -> mk_comb(atom_tm,s),x
+    | Comb(Comb(_,p),x) as tm when can dest_holds tm -> p,x
+    | _ -> failwith "dest_mark"
+  and dest_world = function
+      Comb(Comb(Const("IN",_),x),Var("W",_)) -> x
+    | _ -> failwith "dest_world" in
+  fun (asl,w) ->
+    let hyps = map (concl o snd) asl in
+    let worlds = mapfilter dest_world hyps
+    and edges = mapfilter dest_edge hyps
+    and pos = mapfilter dest_mark hyps
+    and neg = mapfilter dest_mark (striplist dest_disj w) in
+    (* known b p x: the goal says that `p` has truth value b at `x`.  The proof
+       search replaces formulas by their subformulas, hence the recursion. *)
+    let rec known b p x =
+      mem (p,x) (if b then pos else neg) ||
+      match p with
+      | Const("True",_) -> b
+      | Const("False",_) -> not b
+      | Comb(Const("Not",_),q) -> known (not b) q x
+      | Comb(Comb(Const("&&",_),q),r) ->
+          if b then known b q x && known b r x
+          else known b q x || known b r x
+      | Comb(Comb(Const("||",_),q),r) ->
+          if b then known b q x || known b r x
+          else known b q x && known b r x
+      | Comb(Comb(Const("-->",_),q),r) ->
+          if b then known (not b) q x || known b r x
+          else known (not b) q x && known b r x
+      | Comb(Comb(Const("<->",_),q),r) ->
+          known true q x && known b r x ||
+          known false q x && known (not b) r x
+      | Comb(Const("Box",_),q) ->
+          not b && exists (fun (u,y) -> u = x && known false q y) edges
+      | _ -> false in
+    let boxes_at x =
+      mapfilter (fun (p,u) -> if u = x then dest_box p else fail()) pos in
+    let received y =
+      flat (mapfilter (fun (x,u) -> if u = y then boxes_at x else fail())
+                      edges) in
+    fun tm ->
+      let p,x = dest_mark tm in
+      let q = dest_box p
+      and sent = boxes_at x @ received x in
+      let succ,others = partition (fun y -> mem (x,y) edges) worlds in
+      (* A successor of `x` has already received all that `x` sends. *)
+      x, try find (known false q) succ with Failure _ ->
+         find (fun y -> known false q y && subset sent (received y)) others;;
+
+(* The edges that the loop check adds to a goal, closed under transitivity.
+   There are none if some false box has no witness, or if every witness is
+   already a successor. *)
+let loop_edges : goal -> term list =
+  let mk_edge = uncurry (mk_binop `R:num->num->bool`) in
+  (* The relation is transitive, and remains so. *)
+  let add_edge (x,y) edges =
+    let before = map fst (filter ((=) x o snd) edges)
+    and after = map snd (filter ((=) y o fst) edges) in
+    union (allpairs (fun u v -> u,v) (x::before) (y::after)) edges in
+  fun (asl,w) as gl ->
+    let edges = mapfilter (dest_edge o concl o snd) asl
+    and boxes = filter is_holds_box (striplist dest_disj w) in
+    let loops = try map (loop_witness gl) boxes with Failure _ -> [] in
+    let new_edges = itlist add_edge (subtract loops edges) edges in
+    map mk_edge (subtract new_edges edges);;
+
+(* Moves to the front the first false box that needs a new world.  Fails if
+   there are none: then the goal describes a countermodel. *)
+let LOOP_CHECK_TAC : tactic =
+  fun (_,w) as gl ->
+    let l = striplist dest_disj w
+    and has_witness = can (loop_witness gl) in
+    let tm = try find (fun tm -> is_holds_box tm && not (has_witness tm)) l
+             with Failure _ -> failwith "LOOP_CHECK_TAC: no box to consider" in
+    if tm = hd l then ALL_TAC gl else
+    let w' = list_mk_disj (tm :: subtract l [tm]) in
+    CONV_TAC (K (DISJ_ACI_RULE (mk_eq(w,w')))) gl;;
+
+let MATCH_BOX_RIGHT_LOOP_TAC : tactic =
+  LOOP_CHECK_TAC THEN MATCH_BOX_RIGHT_TAC;;
+
+(* ------------------------------------------------------------------------- *)
 (* The work horse of the tactic.                                             *)
 (* ------------------------------------------------------------------------- *)
 
@@ -374,11 +486,12 @@ let is_holds_literal : term -> bool =
 let HOLMS_COLLECT_COUNTERMODEL : tactic =
   let negate tm = try dest_neg tm
                   with Failure _ -> mk_neg tm in
-  fun asl,w ->
+  fun (asl,w) as gl ->
     let pos_lits = map (concl o snd) asl
     and neg_lits = map negate (striplist dest_disj w) in
     (* let l = filter (not o is_holds_literal) (pos_lits @ neg_lits) in *)
-    let l = pos_lits @ neg_lits in
+    (* The edges are those added by the loop check for K4 and S4. *)
+    let l = pos_lits @ neg_lits @ loop_edges gl in
     the_HOLMS_countermodel := end_itlist (curry mk_conj) l;
     failwith "Countermodel stored in reference the_HOLMS_countermodel.";;
 
