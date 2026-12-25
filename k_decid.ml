@@ -121,3 +121,10 @@ let tm = `!a. [{} . {} |~ a --> ITER 8 (Box) a]`;;
 let tm = run_conv (TOP_SWEEP_CONV num_CONV THENC REWRITE_CONV [ITER]) tm;;
 let ctm = HOLMS_BUILD_COUNTERMODEL tm;;
 time (K_HOLMS_CERTIFY_COUNTERMODEL ctm) tm;;   (* CPU time (user): 0.335567 *)
+
+(* A theorem with 66 modal subformulas: 2^66 is too large for the integers of
+   OCaml. *)
+let tm = `!a b. [{} . {} |~ Box (ITER 60 (Not) a)
+                            --> Box (ITER 60 (Not) a || b)]`;;
+let tm = run_conv (TOP_SWEEP_CONV num_CONV THENC REWRITE_CONV [ITER]) tm;;
+time HOLMS_RULE tm;;

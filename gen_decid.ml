@@ -432,7 +432,8 @@ let GEN_HOLMS_TAC MATCH_BOX_RIGHT_TAC (compl_thm : thm) (rules : thm list) : tac
   fun (_,w) as gl ->
     let fm = rand (snd (strip_forall w)) in
     let n = count_modal_subformulas fm in
-    TOP_TAC (int_pow 2 n) gl;;
+    (* 2^62 is too large for the integers of OCaml. *)
+    TOP_TAC (if n < 62 then int_pow 2 n else max_int) gl;;
 
 (* ------------------------------------------------------------------------- *)
 (* Dispatch mechanism.                                                       *)
