@@ -111,6 +111,49 @@ let HOLDS_RIGHT_BOX_ALT = prove
   MESON_TAC[HOLDS_RIGHT_BOX]);;
 
 (* ------------------------------------------------------------------------- *)
+(* What a goal says about the truth of a formula.                            *)
+(* ------------------------------------------------------------------------- *)
+
+(* known_holds gl b p x: the goal gl says that `p` has truth value b at `x`.
+   Assumptions are true and the disjuncts of the conclusion are false.  The
+   proof search replaces formulas by their subformulas, hence the recursion. *)
+let known_holds : goal -> bool -> term -> term -> bool =
+  (* The search unfolds `holds (W,R) V (Atom s) x` to `V s x`. *)
+  let is_mark p x = function
+      Comb(Comb(Comb(Comb(Const("holds",_),_),_),q),y) -> q = p && y = x
+    | Comb(Comb(Var("V",_),s),y) ->
+        y = x && (match p with Comb(Const("Atom",_),t) -> t = s | _ -> false)
+    | _ -> false in
+  fun (asl,w) ->
+    let hyps = map (concl o snd) asl
+    and disjs = striplist dest_disj w in
+    let rec known b p x =
+      exists (is_mark p x) (if b then hyps else disjs) ||
+      match p with
+      | Const("True",_) -> b
+      | Const("False",_) -> not b
+      | Comb(Const("Not",_),q) -> known (not b) q x
+      | Comb(Comb(Const("&&",_),q),r) ->
+          if b then known b q x && known b r x
+          else known b q x || known b r x
+      | Comb(Comb(Const("||",_),q),r) ->
+          if b then known b q x || known b r x
+          else known b q x && known b r x
+      | Comb(Comb(Const("-->",_),q),r) ->
+          if b then known (not b) q x || known b r x
+          else known (not b) q x && known b r x
+      | Comb(Comb(Const("<->",_),q),r) ->
+          known true q x && known b r x ||
+          known false q x && known (not b) r x
+      | Comb(Const("Box",_),q) ->
+          let refutes = function
+              Comb(Comb(Var("R",_),u),y) -> u = x && known false q y
+            | _ -> false in
+          not b && exists refutes hyps
+      | _ -> false in
+    known;;
+
+(* ------------------------------------------------------------------------- *)
 (* Additional theorem-tactics.                                               *)
 (* ------------------------------------------------------------------------- *)
 
@@ -122,6 +165,16 @@ let DISCARD_TAC : thm_tactic =
     fun (asl,w as g) ->
       if exists (fun a -> aconv tm (concl(snd a))) asl then ALL_TAC g
       else failwith "DISCARD_TAC: not already present";;
+
+(* Discards a formula, or the negation of a formula, if the goal already says
+   that it is true. *)
+let DISCARD_KNOWN_TAC : thm_tactic =
+  fun th gl ->
+    let b,tm = try false,dest_neg(concl th) with Failure _ -> true,concl th in
+    match tm with
+      Comb(Comb(Comb(Comb(Const("holds",_),_),_),p),x)
+        when known_holds gl b p x -> ALL_TAC gl
+    | _ -> failwith "DISCARD_KNOWN_TAC: not already known";;
 
 let NEG_RIGHT_TAC (k:thm_tactic) : tactic =
   let pth = MESON []
@@ -144,11 +197,12 @@ let SIMP_CLAUSE_TAC:thm_tactic =
 (* TODO: Ottimizzare? *)
 (* TRIVIAL_ASSUME_TAC: Takes a literal l and:
    - if l = F or the negation of an assumption, close the goal;
-   - if l = T or a an assumption, discard it;
+   - if l = T or an assumption or already known, discard it;
    - fails otherwise.
 *)
 let TRIVIAL_ASSUME_TAC:thm_tactic =
-  fun th -> MAPFILTER_FIRST ((|>) th) [CONTR_TAC; DISCARD_TAC; NEG_CONTR_TAC];;
+  fun th -> MAPFILTER_FIRST ((|>) th)
+              [CONTR_TAC; DISCARD_TAC; NEG_CONTR_TAC; DISCARD_KNOWN_TAC];;
 
 (* ASSUME_LITERAL_TAC: Takes a literal l and:
    - if l is positive, assume it with label s
@@ -196,13 +250,16 @@ let REPEAT_UNTIL_STUCK (tac : tactic) : tactic = fun gl ->
 (* Saturation machinery.                                                     *)
 (* ------------------------------------------------------------------------- *)
 
+(* The same formula may reach a world in several ways.  Unfolding it again
+   would split the goal again, with no new information. *)
 let HOLMS_STRIP_THEN (thl : thm list) : thm_tactical =
   let RW_TAC = GEN_REWRITE_THEN I thl in
+  let NEW_RW_TAC ttac th = DISCARD_KNOWN_TAC th ORELSE RW_TAC ttac th in
   FIRST_TCL[CONJUNCTS_THEN;
             DISJ_CASES_THEN;
             CHOOSE_THEN;
             RES_THEN;
-            RW_TAC];;
+            NEW_RW_TAC];;
 
 (* HOLMS_SATURATE_TAC : thm list -> thm_tactic *)
 (* Main recursive saturation tactic.  Never fails. *)
@@ -319,64 +376,39 @@ let dest_edge = function
     Comb(Comb(Var("R",_),x),y) -> x,y
   | _ -> failwith "dest_edge";;
 
-let is_holds_box : term -> bool = can (dest_box o dest_holds);;
+(* `holds (W,R) V (Box p) x` to p,x *)
+let dest_holds_box = function
+    Comb(Comb(Comb(Comb(Const("holds",_),_),_),Comb(Const("Box",_),p)),x) -> p,x
+  | _ -> failwith "dest_holds_box";;
+
+let is_holds_box : term -> bool = can dest_holds_box;;
 
 (* box_witness loops gl `holds (W,R) V (Box p) x`: takes a false box of the
    goal gl and returns the pair x,y where y is a witness among the successors
    of x or, if loops is true, among all the worlds of gl.  Fails if there is no
    such witness. *)
 let box_witness : bool -> goal -> term -> term * term =
-  let atom_tm = `Atom` in
-  (* The search unfolds `holds (W,R) V (Atom s) x` to `V s x`. *)
-  let dest_mark = function
-      Comb(Comb(Var("V",_),s),x) -> mk_comb(atom_tm,s),x
-    | Comb(Comb(_,p),x) as tm when can dest_holds tm -> p,x
-    | _ -> failwith "dest_mark"
-  and dest_world = function
+  let dest_world = function
       Comb(Comb(Const("IN",_),x),Var("W",_)) -> x
     | _ -> failwith "dest_world" in
-  fun loops (asl,w) ->
+  fun loops (asl,_ as gl) ->
     let hyps = map (concl o snd) asl in
     let worlds = mapfilter dest_world hyps
     and edges = mapfilter dest_edge hyps
-    and pos = mapfilter dest_mark hyps
-    and neg = mapfilter dest_mark (striplist dest_disj w) in
-    (* known b p x: the goal says that `p` has truth value b at `x`.  The proof
-       search replaces formulas by their subformulas, hence the recursion. *)
-    let rec known b p x =
-      mem (p,x) (if b then pos else neg) ||
-      match p with
-      | Const("True",_) -> b
-      | Const("False",_) -> not b
-      | Comb(Const("Not",_),q) -> known (not b) q x
-      | Comb(Comb(Const("&&",_),q),r) ->
-          if b then known b q x && known b r x
-          else known b q x || known b r x
-      | Comb(Comb(Const("||",_),q),r) ->
-          if b then known b q x || known b r x
-          else known b q x && known b r x
-      | Comb(Comb(Const("-->",_),q),r) ->
-          if b then known (not b) q x || known b r x
-          else known (not b) q x && known b r x
-      | Comb(Comb(Const("<->",_),q),r) ->
-          known true q x && known b r x ||
-          known false q x && known (not b) r x
-      | Comb(Const("Box",_),q) ->
-          not b && exists (fun (u,y) -> u = x && known false q y) edges
-      | _ -> false in
+    and boxes = mapfilter dest_holds_box hyps
+    and is_false = known_holds gl false in
     let boxes_at x =
-      mapfilter (fun (p,u) -> if u = x then dest_box p else fail()) pos in
+      mapfilter (fun (p,u) -> if u = x then p else fail()) boxes in
     let received y =
       flat (mapfilter (fun (x,u) -> if u = y then boxes_at x else fail())
                       edges) in
     fun tm ->
-      let p,x = dest_mark tm in
-      let q = dest_box p
-      and sent = boxes_at x @ received x in
+      let p,x = dest_holds_box tm in
+      let sent = boxes_at x @ received x in
       let succ,others = partition (fun y -> mem (x,y) edges) worlds in
       (* A successor of `x` has already received all that `x` sends. *)
-      x, try find (known false q) succ with Failure _ when loops ->
-         find (fun y -> known false q y && subset sent (received y)) others;;
+      x, try find (is_false p) succ with Failure _ when loops ->
+         find (fun y -> is_false p y && subset sent (received y)) others;;
 
 let successor_witness = box_witness false
 and loop_witness = box_witness true;;
