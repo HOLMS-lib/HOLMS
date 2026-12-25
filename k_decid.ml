@@ -101,6 +101,20 @@ let tm = `!a. [{} . {} |~ a --> Box Box a]`;;
 let ctm = HOLMS_BUILD_COUNTERMODEL tm;;
 K_HOLMS_CERTIFY_COUNTERMODEL ctm tm;;
 
+(* No atoms. *)
+let tm = `[{} . {} |~ Diam True]`;;
+let ctm = HOLMS_BUILD_COUNTERMODEL tm;;
+K_HOLMS_CERTIFY_COUNTERMODEL ctm tm;;
+
+let tm = `!a. [{} . {} |~ Diam True --> Box a]`;;
+let ctm = HOLMS_BUILD_COUNTERMODEL tm;;
+K_HOLMS_CERTIFY_COUNTERMODEL ctm tm;;
+
+(* False in every world. *)
+let tm = `!a. [{} . {} |~ Not Box (a --> a)]`;;
+let ctm = HOLMS_BUILD_COUNTERMODEL tm;;
+K_HOLMS_CERTIFY_COUNTERMODEL ctm tm;;
+
 needs "Library/iter.ml";;
 
 let tm = `!a. [{} . {} |~ a --> ITER 8 (Box) a]`;;

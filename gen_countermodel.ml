@@ -261,9 +261,12 @@ let MK_ACC_EXISTS_THM =
 
 (* Define the evaluation function *)
 let MK_EVAL_EXISTS_THM : term list -> thm =
-  let vtm = `V:string->num->bool` in
+  let TRIVIAL_EVAL_EXISTS = prove
+   (`?V:string->num->bool. !s w. V s w = F`,
+    EXISTS_TAC `\s:string w:num. F` THEN REWRITE_TAC[])
+  and vtm = `V:string->num->bool` in
   fun eval_atoms ->
-    if eval_atoms = [] then TRUTH else
+    if eval_atoms = [] then TRIVIAL_EVAL_EXISTS else
     let eval_clauses =
       end_itlist (curry mk_conj) eval_atoms in
     let eval_descr = mk_exists(vtm,eval_clauses) in
@@ -651,11 +654,15 @@ let CERTIFY_COUNTERMODEL_TAC (eth : thm) : tactic =
     (fun th -> REWRITE_TAC[MATCH_MP HOLDS_ACCREL_WD_LEMMA th]) THEN
   REMOVE_THEN "W" SUBST_VAR_TAC THEN
   CONV_TAC (ONCE_DEPTH_CONV NUMSEG_CONV) THEN
-  REWRITE_TAC[NOT_IMP; EXISTS_IN_INSERT; NOT_IN_EMPTY] THEN
+  REWRITE_TAC[NOT_IMP; EXISTS_IN_INSERT; NOT_IN_EMPTY;
+              MEMBER_NOT_EMPTY; NOT_INSERT_EMPTY] THEN
   (REPEAT o CHANGED_TAC)
    (USE_THEN "acc_cases" (fun th ->
+     let acc_conv = GEN_REWRITE_CONV LAND_CONV [th] ORELSEC
+                    GEN_REWRITE_CONV I [th] in
      CONV_TAC (ONCE_DEPTH_CONV (BINDER_CONV
-       (GEN_REWRITE_CONV LAND_CONV [th] THENC NUM_REDUCE_CONV)))) THEN
+       (acc_conv THENC NUM_REDUCE_CONV)))) THEN
     HYP REWRITE_TAC "V" [FORALL_UNWIND_THM2; UNWIND_THM2;
+      EXISTS_REFL; FORALL_NOT_THM;
       MESON[] `(p \/ q ==> r) <=> (p ==> r) /\ (q ==> r)`;
       FORALL_AND_THM; IMP_CONJ; RIGHT_OR_DISTRIB; EXISTS_OR_THM]);;
