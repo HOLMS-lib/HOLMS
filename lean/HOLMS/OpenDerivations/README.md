@@ -356,9 +356,12 @@ the `-- HOL:` notes in the source files mention a few more.
    box, and never got to the other one. (For the two formulas of S4 this was tested
    with a limit of 7 worlds.)
 
-   The procedures for B and S5 have a similar problem, for instance on `¬□□◇p` in B
-   and on `□◇p → ◇□p` in S5: they create a new world for a false box that already
-   has a witness among the successors. Here no edge has to be added (question 1).
+   On the branch `main`, the procedures for B and S5 use a simpler check
+   (`MATCH_BOX_RIGHT_SUCC_TAC`): a false box gets a new world only if it has no
+   witness among the successors. No edge has to be added, as expected from
+   question 1. Without this check the search gave no answer in reasonable time on
+   `□◇p → □□◇p` in S5, and found a countermodel with 128 worlds for `¬□□◇p` in B,
+   where two are enough.
 5. **Links with the rest of HOLMS.** Relate the labelled calculi to the axiomatic
    ones beyond K and T. For K4, S4, GL, and Grz only the completeness of the
    axiomatic calculi is missing in Lean. For the other logics completeness for
