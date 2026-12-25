@@ -145,7 +145,7 @@ theorem lobLeaf_candidate (p : String) :
   interval_cases x <;> interval_cases y <;> simp
 
 /-- With this loop the leaf is refuted. -/
--- HOL: no direct counterpart; countermodel of Löb's axiom in K4.
+-- HOL: labelled analogue of the countermodel for Löb's schema in `k4_decid.ml`.
 example (p : String) : modeK4.SelfRefuting (lobLeaf p) := by
   unfold Mode.SelfRefuting
   rw [lobLeaf_candidate]
@@ -254,8 +254,8 @@ theorem lob_GL (p : Form) : Derivable calcGL (goal (LOB_SCHEMA p)) := by
 
 /-- Hence no leaf of K4 refutes it with the recorded edges alone, however many labels it
 has. The leaf `lobLeaf` refutes it with the loop added by its candidate. -/
--- HOL: no direct counterpart; compare the example for Löb's schema in `k4_decid.ml`, which
--- is commented out.
+-- HOL: no direct counterpart; compare the example for Löb's schema in `k4_decid.ml`, where
+-- the loop check adds an edge.
 example (p : Form) {L : Sequent} (hL : modeK4.Ordered L) :
     (LOB_SCHEMA p).holdsIn (modeK4.recorded L) := K4_recorded (lob_GL p) hL
 
@@ -276,12 +276,13 @@ theorem grz_Grz (p : Form) : Derivable calcGrz (goal (GRZ_SCHEMA p)) :=
       (GrzFrame.of_finite hF hr ha ht) p
 
 /-- Hence no leaf of S4 refutes it with the recorded edges alone. -/
--- HOL: no direct counterpart; the axiom of Grz and a search in S4 that adds no edges.
+-- HOL: no direct counterpart; compare the example for the axiom of Grz in `s4_decid.ml`,
+-- where the loop check adds an edge.
 example (p : Form) {L : Sequent} (hL : modeS4.Ordered L) :
     (GRZ_SCHEMA p).holdsIn (modeS4.recorded L) := S4_recorded (grz_Grz p) hL
 
 /-- The axiom of Grz is not derivable in S4: take a cluster of two worlds. -/
--- HOL: no direct counterpart; countermodel of the axiom of Grz in S4.
+-- HOL: labelled analogue of the countermodel for the axiom of Grz in `s4_decid.ml`.
 example : ¬Derivable (KH {reflHorn, transHorn}) (goal (GRZ_SCHEMA (.atom "p"))) := by
   rw [S4_finite]
   intro h

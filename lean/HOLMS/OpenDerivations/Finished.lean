@@ -120,7 +120,7 @@ def Mode.SelfRefuting (m : Mode) (L : Sequent) : Prop :=
 new label, because some `y` already present has received `C`, has a false `a`, and
 knows the guard. The edge ending in `y` makes sure that `y` remains a label when its
 formulas are decomposed. -/
--- HOL: no direct counterpart; loop check of the search.
+-- HOL: condition tested by `loop_witness` (`gen_decid.ml`) for K4 and S4.
 def Mode.Served (m : Mode) (L : Sequent) (C : Set Form) (a : Form) : Prop :=
   ∃ x y, ⟨x, y⟩ ∈ L.relations ∧ C ⊆ (supported L).received m y ∧ Supported L y (false, a) ∧
     ∀ c, Form.box c ∈ m.guard a → c ∈ (supported L).sent m y

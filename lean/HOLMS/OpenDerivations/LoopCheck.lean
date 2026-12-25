@@ -26,8 +26,8 @@ recorded, and formulas decomposed.
 For K the search of `Guided` needs no loop check, but it must always repair a
 smallest error.
 
-This module is a Lean-specific development with no direct counterpart in HOL
-Light.
+This module is a Lean-specific development. The HOL Light procedures for K4 and S4
+use the same loop check (`gen_decid.ml`); its termination is proved only here.
 -/
 
 namespace HOLMS.OpenDerivations
@@ -70,7 +70,7 @@ inductive Mode.Useful (m : Mode) : Sequent → List Sequent → Prop
   | transmit (L : Sequent) (x y b) (h1 : ⟨x, y⟩ ∈ L.relations) (h2 : Marked L x (true, .box b))
       (hnew : ¬Supported L y (true, b)) : Useful m L [put y (true, b) L]
   -- A false box gets a new successor, unless its pair is already served.
-  -- HOL: no direct counterpart; box-right step with the loop check.
+  -- HOL: labelled analogue of `MATCH_BOX_RIGHT_LOOP_TAC` (`gen_decid.ml`), for K4 and S4.
   | witness (r g d) (x y a) (hy : y = (Sequent.mk r g (⟨x, .box a⟩ ::ₘ d)).fresh)
       (hnew : ¬m.Served ⟨r, g, ⟨x, .box a⟩ ::ₘ d⟩
         ((supported ⟨r, g, ⟨x, .box a⟩ ::ₘ d⟩).sent m x) a) :

@@ -302,6 +302,7 @@ the `-- HOL:` notes in the source files mention a few more.
 | `HOLMS_COLLECT_COUNTERMODEL` ([`gen_decid.ml`](../../../gen_decid.ml)), which reads as a countermodel a goal on which the search is stuck | `ofSequent`, `SelfRefuting` |
 | `MATCH_BOX_RIGHT_MODIFIED_TAC` ([`gl_decid.ml`](../../../gl_decid.ml)) | `GuardStep` with the guard `loeb` |
 | `HOLDS_BOX_EQ` ([`gl_decid.ml`](../../../gl_decid.ml)) | `GLFrame.witnesses` |
+| `loop_witness`, `MATCH_BOX_RIGHT_LOOP_TAC` ([`gen_decid.ml`](../../../gen_decid.ml)), derived from the definitions here | `Mode.Served`, `Mode.Useful` |
 | `HOLDS_NNFC_UNFOLD` ([`gen_decid.ml`](../../../gen_decid.ml)) | `agrees_iff_pieces` |
 | `GEN_TRUTH_LEMMA` ([`gen_completeness.ml`](../../../gen_completeness.ml)) | `Signed.Hintikka.truth` |
 | `K4_STANDARD_REL` ([`k4_completeness.ml`](../../../k4_completeness.ml)), `S4_STANDARD_REL` ([`s4_completeness.ml`](../../../s4_completeness.ml)), `GL_STANDARD_REL` ([`gl_completeness.ml`](../../../gl_completeness.ml)), `S4GRZ_STANDARD_REL` ([`grz_boolos.ml`](../../../grz_boolos.ml)), which compare the true boxes of maximal consistent lists | `Signed.Informed` |
@@ -334,24 +335,30 @@ the `-- HOL:` notes in the source files mention a few more.
    partial run would produce a theorem `S ⟺ L₁ ∧ … ∧ Lₙ`. A countermodel found at a
    leaf would then be transported to the goal by that theorem.
 
-   A smaller step is to add the loop check of section 5 to the procedures for K4 and
-   S4. It decides when to stop and which edges to add; the countermodel is then
-   certified as it is now, so nothing new has to be proved. At present the search
-   stops when it reaches a fixed number of worlds (`GEN_HOLMS_TAC`), and adds no
-   edges. For the formulas below, the leaf where it stops is not a countermodel, and
-   the certification rejects it. A small countermodel is accepted at once.
+   A smaller step is done: the procedures for K4 and S4 use the loop check of
+   section 5 (`MATCH_BOX_RIGHT_LOOP_TAC` in [`gen_decid.ml`](../../../gen_decid.ml)).
+   It decides when to stop and which edges to add: only those that false boxes need,
+   closed under transitivity, and not all those that the rule allows. The countermodel
+   is certified as before, so nothing new had to be proved.
 
-   | Formula | Logic | Limit on the worlds | Countermodel accepted |
+   Without the loop check the search stopped only at a fixed number of worlds, and
+   added no edges. It failed on some theorems, such as `□◇p → □□◇p` in K4, an
+   instance of axiom 4. It also gave no countermodel for the formulas below.
+
+   | Formula | Logic | Limit on the worlds | Countermodel with the loop check |
    | --- | --- | --- | --- |
    | Löb's axiom | K4 | 32 | the two worlds of section 5 |
    | the axiom of Grz | S4 | 128 | a cluster of two worlds |
-   | `□◇p → ¬□◇q` | S4 | 4096 | a single world |
+   | `□◇p → ¬□◇q` | S4 | 4096 | three worlds, two of them in a cluster |
 
    For the first two formulas no limit is large enough, by the last remark of
-   section 5. For the third one the search keeps creating worlds for the same false
-   box, and never gets to the other one. (For the two formulas of S4 the experiment
-   used a limit of 7 worlds.) In a prototype of the search with the loop check, two
-   or three worlds are enough for each of these formulas.
+   section 5. For the third one the search kept creating worlds for the same false
+   box, and never got to the other one. (For the two formulas of S4 this was tested
+   with a limit of 7 worlds.)
+
+   The procedures for B and S5 have a similar problem, for instance on `¬□□◇p` in B
+   and on `□◇p → ◇□p` in S5: they create a new world for a false box that already
+   has a witness among the successors. Here no edge has to be added (question 1).
 5. **Links with the rest of HOLMS.** Relate the labelled calculi to the axiomatic
    ones beyond K and T. For K4, S4, GL, and Grz only the completeness of the
    axiomatic calculi is missing in Lean. For the other logics completeness for
