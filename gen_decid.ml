@@ -280,10 +280,10 @@ let SORT_BOX_CONV : conv =
 let SORT_BOX_TAC : tactic = CONV_TAC SORT_BOX_CONV;;
 
 (* ------------------------------------------------------------------------- *)
-(* Loop check for the transitive logics K4 and S4.                           *)
+(* Loop check for K4, S4, B and S5.                                          *)
 (*                                                                           *)
-(* In these logics a true box is passed on from world to world, and each     *)
-(* new world may require another one, without end.  But a new world is not   *)
+(* In K4 and S4 a true box is passed on from world to world, and each new    *)
+(* world may require another one, without end.  But a new world is not       *)
 (* always necessary.  At a given stage of the search, say that:              *)
 (* - a world receives `p` if it is seen by a world where `Box p` is true;    *)
 (* - a world sends what a new successor would receive, namely `p` for each   *)
@@ -295,6 +295,12 @@ let SORT_BOX_TAC : tactic = CONV_TAC SORT_BOX_CONV;;
 (*                                                                           *)
 (* Hence the search creates at most one world for each pair made of `p` and  *)
 (* of what `x` sends.  There are finitely many pairs, so it terminates.      *)
+(*                                                                           *)
+(* In B and S5 too a new world may require another one, without end.  Here   *)
+(* it is enough to look for a witness among the successors of `x`, and no    *)
+(* edge is added.  In S5 all the worlds see each other, so the search        *)
+(* creates at most one world for each box.  In B the formulas get simpler at *)
+(* each step away from the first world.  So the search terminates.           *)
 (* ------------------------------------------------------------------------- *)
 
 let dest_edge = function
@@ -303,10 +309,11 @@ let dest_edge = function
 
 let is_holds_box : term -> bool = can (dest_box o dest_holds);;
 
-(* loop_witness gl `holds (W,R) V (Box p) x`: takes a false box of the goal gl
-   and returns the pair x,y where y is a witness among the worlds of gl.
-   Fails if there is no such witness. *)
-let loop_witness : goal -> term -> term * term =
+(* box_witness loops gl `holds (W,R) V (Box p) x`: takes a false box of the
+   goal gl and returns the pair x,y where y is a witness among the successors
+   of x or, if loops is true, among all the worlds of gl.  Fails if there is no
+   such witness. *)
+let box_witness : bool -> goal -> term -> term * term =
   let atom_tm = `Atom` in
   (* The search unfolds `holds (W,R) V (Atom s) x` to `V s x`. *)
   let dest_mark = function
@@ -316,7 +323,7 @@ let loop_witness : goal -> term -> term * term =
   and dest_world = function
       Comb(Comb(Const("IN",_),x),Var("W",_)) -> x
     | _ -> failwith "dest_world" in
-  fun (asl,w) ->
+  fun loops (asl,w) ->
     let hyps = map (concl o snd) asl in
     let worlds = mapfilter dest_world hyps
     and edges = mapfilter dest_edge hyps
@@ -356,12 +363,15 @@ let loop_witness : goal -> term -> term * term =
       and sent = boxes_at x @ received x in
       let succ,others = partition (fun y -> mem (x,y) edges) worlds in
       (* A successor of `x` has already received all that `x` sends. *)
-      x, try find (known false q) succ with Failure _ ->
+      x, try find (known false q) succ with Failure _ when loops ->
          find (fun y -> known false q y && subset sent (received y)) others;;
+
+let successor_witness = box_witness false
+and loop_witness = box_witness true;;
 
 (* The edges that the loop check adds to a goal, closed under transitivity.
    There are none if some false box has no witness, or if every witness is
-   already a successor. *)
+   already a successor, as in B and S5. *)
 let loop_edges : goal -> term list =
   let mk_edge = uncurry (mk_binop `R:num->num->bool`) in
   (* The relation is transitive, and remains so. *)
@@ -378,18 +388,23 @@ let loop_edges : goal -> term list =
 
 (* Moves to the front the first false box that needs a new world.  Fails if
    there are none: then the goal describes a countermodel. *)
-let LOOP_CHECK_TAC : tactic =
+let CHECK_WITNESS_TAC (witness : goal -> term -> term * term) : tactic =
   fun (_,w) as gl ->
     let l = striplist dest_disj w
-    and has_witness = can (loop_witness gl) in
+    and has_witness = can (witness gl) in
     let tm = try find (fun tm -> is_holds_box tm && not (has_witness tm)) l
-             with Failure _ -> failwith "LOOP_CHECK_TAC: no box to consider" in
+             with Failure _ -> failwith "CHECK_WITNESS_TAC: nothing to do" in
     if tm = hd l then ALL_TAC gl else
     let w' = list_mk_disj (tm :: subtract l [tm]) in
     CONV_TAC (K (DISJ_ACI_RULE (mk_eq(w,w')))) gl;;
 
+(* For B and S5. *)
+let MATCH_BOX_RIGHT_SUCC_TAC : tactic =
+  CHECK_WITNESS_TAC successor_witness THEN MATCH_BOX_RIGHT_TAC;;
+
+(* For K4 and S4. *)
 let MATCH_BOX_RIGHT_LOOP_TAC : tactic =
-  LOOP_CHECK_TAC THEN MATCH_BOX_RIGHT_TAC;;
+  CHECK_WITNESS_TAC loop_witness THEN MATCH_BOX_RIGHT_TAC;;
 
 (* ------------------------------------------------------------------------- *)
 (* The work horse of the tactic.                                             *)
