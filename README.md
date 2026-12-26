@@ -7,12 +7,15 @@ See the [website](https://holms-lib.github.io/) for a brief overview of our [HOL
 
 This repository contains HOLMS (HOL-Light Library for Modal Systems), a modular framework designed to implement modal reasoning within the HOL Light proof assistant.
 
- At its current stage, nine modal system and their adequacy proofs are now implemented in HOLMS:
+ At its current stage, twelve modal systems and their adequacy proofs are implemented in HOLMS:
 - **K** the minimal system is developed in `k_completeness.ml`;
 - **D** in `d_completeness.ml`;
 - **T** in `t_completeness.ml`;
 - **K4** in `k4_completeness.ml`;
 - **S4** in `s4_completeness.ml`;
+- **KB** in `kb_completeness.ml`;
+- **KB5** in `kb5_completeness.ml`;
+- **K45** in `k45_completeness.ml`;
 - **B** in `b_completeness.ml`;
 - **S5** in `s5_completeness.ml`;
 - **GL** provability logic is developed in `gl_completeness.ml`;
@@ -47,8 +50,8 @@ $\forall p\ (\mathsf{APPR}(S) \vDash p \implies \mathcal{S}. \varnothing   \vdas
 
 For example, in `t_completeness.ml` we prove: (1) `RF_APPR_T`; (2) `T_RF_VALID`; (3) `T_CONSISTENT`; (4) `T_COMPLETENESS_THM`.
 
-Moreover, HOLMS implements **fully automated theorem prover and countermodel constructor** for the modal logics $K, T, K4$, and $GL$: 
-- `HOLMS_RULE`automatically proves theorems of these systems;
+Moreover, HOLMS implements **fully automated theorem prover and countermodel constructor** for the modal logics $K, T, K4, S4, B, S5, GL$, and $Grz$:
+- `HOLMS_RULE` automatically proves theorems of these systems;
 - `HOLMS_BUILD_COUNTERMODEL` outputs a countermodel if the given formula is not a theorem of the logic under analysis.
 
 
@@ -710,7 +713,7 @@ GL_COMPLETENESS_THM_GEN
 ## Automated theorem proving and countermodel construction
 
 Our tactic `HOLMS_TAC` and its associated rule `HOLMS_RULE` can automatically prove theorems in the modal logics above by performing a root-first proof search in the associated labelled sequent calculus.
-When the tactic halts without reaching a proof, the proof state holds a countermodel: the search stops at the first one.  The procedure `HOLMS_BUILD_COUNTERMODEL` outputs the generated countermodel and `*_CERTIFY_TAC` verifies that the candidate countermodel falsifies the input formula in the logic `*`.
+When the tactic halts without reaching a proof, the proof state holds a countermodel: the search stops at the first one.  The procedure `HOLMS_BUILD_COUNTERMODEL` outputs the generated countermodel and `*_HOLMS_CERTIFY_COUNTERMODEL` verifies that the candidate countermodel falsifies the input formula in the logic `*`.
 
 Here we report two basic examples.
 More examples of proofs and countermodels can be found in the file `tests.ml`.
@@ -795,18 +798,18 @@ In particular, we mechanise a full and faithful embedding of Grz into Gödel-Lö
     ```
 - Reducing validity problems in Grz to corresponding validity problems in GL.
   ```
+  let GRZ_PROOF_SEARCH_TAC : tactic =
+    GEN_REWRITE_TAC I [GRZ_TRANSL] THEN
+    CONV_TAC (RAND_CONV TRANSL_CONV) THEN
+    REWRITE_TAC[dotbox_DEF] THEN
+    GL_PROOF_SEARCH_TAC;;
+
+  (* Call GRZ_PROOF_SEARCH_TAC and translate countermodel in case of failure *)
   let GRZ_TAC : tactic =
-   let vsubst_rplus = vsubst [`R_PLUS (W:num->bool) R`,`R:num->num->bool`] in
-   let tac =
-     GEN_REWRITE_TAC I [GRZ_TRANSL] THEN
-     CONV_TAC (RAND_CONV TRANSL_CONV) THEN
-     REWRITE_TAC[dotbox_DEF] THEN
-     GL_TAC in
-   (* Call tac and translate countermodel in case of failure *)
-   fun gl ->
-     try tac gl with Failure s ->
-       the_HOLMS_countermodel := vsubst_rplus !the_HOLMS_countermodel;
-       FAIL_TAC s gl;;
+    GRZ_PROOF_SEARCH_TAC THEN
+    (TRY HOLMS_COLLECT_COUNTERMODEL THEN
+     ITF_TO_RATF_TAC THEN
+     FAIL_TAC "GRZ_TAC: Proof not found");;
   ```
 
 By doing so, we directly reuse HOLMS's existing verified decision procedure for GL to decide Grz-theoremhood automatically.
