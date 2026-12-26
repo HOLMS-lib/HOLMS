@@ -250,8 +250,9 @@ let REPEAT_UNTIL_STUCK (tac : tactic) : tactic = fun gl ->
 (* Saturation machinery.                                                     *)
 (* ------------------------------------------------------------------------- *)
 
-(* The same formula may reach a world in several ways.  Unfolding it again
-   would split the goal again, with no new information. *)
+(* The search may derive `holds (W,R) V p y` several times for the same `p`
+   and `y`: from two true boxes, or from two worlds that see `y`.  Unfolding
+   it again would split the goal again, with no new information. *)
 let HOLMS_STRIP_THEN (thl : thm list) : thm_tactical =
   let RW_TAC = GEN_REWRITE_THEN I thl in
   let NEW_RW_TAC ttac th = DISCARD_KNOWN_TAC th ORELSE RW_TAC ttac th in

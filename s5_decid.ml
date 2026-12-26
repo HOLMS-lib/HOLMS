@@ -170,8 +170,8 @@ let ctm = HOLMS_BUILD_COUNTERMODEL tm;;
 time (S5_HOLMS_CERTIFY_COUNTERMODEL ctm) tm;;   (* CPU time (user): 0.841517 *)
 
 (* ------------------------------------------------------------------------- *)
-(* Examples with many cases: the same formula reaches each world in several  *)
-(* ways.                                                                     *)
+(* Examples with many cases: all the worlds see each other, so the same      *)
+(* formula is derived many times at each world.                              *)
 (* ------------------------------------------------------------------------- *)
 
 HOLMS_RULE `!a b. [S5_AX . {} |~ Box Box Box (a || b) --> Box Box Box (b || a)]`;;
