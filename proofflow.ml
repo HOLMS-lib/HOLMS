@@ -5,6 +5,8 @@
 (*                Cosimo Perini Brogi 2026.                                  *)
 (* ========================================================================= *)
 
+needs "HOLMS/misc.ml";;
+
 let FROM_TAC (lbls:string list) : tactic =
   fun asl,w ->
     let use_asm s =
